@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>glTF / GLB Viewer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LEFT SIDEBAR — file browser -->
+  <aside id="sidebar">
+    <h2>Files</h2>
+    <div id="folder-path"></div>
+    <div id="file-list"></div>
+  </aside>
+
+  <!-- MAIN VIEWER -->
+  <main id="viewer-container">
+    <canvas id="canvas"></canvas>
+
+    <!-- Loading overlay -->
+    <div id="loading" class="hidden">
+      <div class="spinner"></div>
+      <span id="loading-text">Loading…</span>
+    </div>
+
+    <!-- Error overlay -->
+    <div id="error-overlay" class="hidden">
+      <span id="error-text"></span>
+      <button onclick="document.getElementById('error-overlay').classList.add('hidden')">✕</button>
+    </div>
+
+    <!-- Toolbar -->
+    <div id="toolbar">
+      <label><input type="checkbox" id="chk-wireframe"> Wireframe <kbd>W</kbd></label>
+      <label><input type="checkbox" id="chk-normals"> Normals <kbd>N</kbd></label>
+      <label><input type="checkbox" id="chk-doubleside"> DoubleSide</label>
+      <label>BG <input type="color" id="clr-bg" value="#1a1a2e"></label>
+      <button id="btn-reset-cam">Reset Camera <kbd>R</kbd></button>
+    </div>
+
+    <!-- Diagnostics -->
+    <div id="diagnostics" class="hidden"></div>
+  </main>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside id="right-sidebar">
+
+    <!-- ════════ LIGHTING PANEL ════════ -->
+    <div class="panel" data-panel="lighting">
+      <div class="panel-header" data-accent="orange">
+        <span class="panel-title">Lighting</span>
+        <span class="panel-summary"></span>
+        <span class="panel-chevron"></span>
+      </div>
+      <div class="panel-body">
+
+        <!-- Ambient -->
+        <div class="light-group">
+          <div class="light-group-head">
+            <label><input type="checkbox" id="chk-ambient" checked> Ambient</label>
+          </div>
+          <div class="light-controls">
+            <div class="ctrl-row">
+              <span>Intensity</span>
+              <input type="range" id="rng-ambient-int" min="0" max="3" step="0.05" value="1.5">
+              <span class="val" id="val-ambient-int">1.50</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Color</span>
+              <input type="color" id="clr-ambient" value="#ffffff">
+            </div>
+          </div>
+        </div>
+
+        <!-- Directional -->
+        <div class="light-group">
+          <div class="light-group-head">
+            <label><input type="checkbox" id="chk-dir" checked> Directional</label>
+          </div>
+          <div class="light-controls">
+            <div class="ctrl-row">
+              <span>Intensity</span>
+              <input type="range" id="rng-dir-int" min="0" max="5" step="0.05" value="2.0">
+              <span class="val" id="val-dir-int">2.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Color</span>
+              <input type="color" id="clr-dir" value="#ffffff">
+            </div>
+            <div class="ctrl-row">
+              <span>Position</span>
+              <div class="preset-btns">
+                <button data-dir="top">Top</button>
+                <button data-dir="front">Front</button>
+                <button data-dir="left">Left</button>
+                <button data-dir="right">Right</button>
+                <button data-dir="back">Back</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hemisphere -->
+        <div class="light-group">
+          <div class="light-group-head">
+            <label><input type="checkbox" id="chk-hemi"> Hemisphere</label>
+          </div>
+          <div class="light-controls">
+            <div class="ctrl-row">
+              <span>Intensity</span>
+              <input type="range" id="rng-hemi-int" min="0" max="3" step="0.05" value="0.8">
+              <span class="val" id="val-hemi-int">0.80</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Sky</span>
+              <input type="color" id="clr-hemi-sky" value="#ffffff">
+            </div>
+            <div class="ctrl-row">
+              <span>Ground</span>
+              <input type="color" id="clr-hemi-ground" value="#444444">
+            </div>
+          </div>
+        </div>
+
+        <!-- Point Light -->
+        <div class="light-group">
+          <div class="light-group-head">
+            <label><input type="checkbox" id="chk-point"> Point Light</label>
+          </div>
+          <div class="light-controls">
+            <div class="ctrl-row">
+              <span>Intensity</span>
+              <input type="range" id="rng-point-int" min="0" max="5" step="0.05" value="1.0">
+              <span class="val" id="val-point-int">1.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Distance</span>
+              <input type="range" id="rng-point-dist" min="0" max="500" step="1" value="100">
+              <span class="val" id="val-point-dist">100</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Color</span>
+              <input type="color" id="clr-point" value="#ffffff">
+            </div>
+            <div class="ctrl-row">
+              <label><input type="checkbox" id="chk-point-follow"> Follow camera</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Environment -->
+        <div class="light-group">
+          <div class="light-group-head"><span>Environment</span></div>
+          <div class="light-controls">
+            <div class="ctrl-row">
+              <span>Exposure</span>
+              <input type="range" id="rng-exposure" min="0.1" max="3" step="0.05" value="1">
+              <span class="val" id="val-exposure">1.00</span>
+            </div>
+            <div class="ctrl-row">
+              <span>Tone Map</span>
+              <select id="sel-tonemap">
+                <option value="0">None</option>
+                <option value="1">Linear</option>
+                <option value="2">Reinhard</option>
+                <option value="3">Cineon</option>
+                <option value="6" selected>ACESFilmic</option>
+              </select>
+            </div>
+            <div class="ctrl-row">
+              <label><input type="checkbox" id="chk-light-helpers"> Show light helpers</label>
+            </div>
+            <div class="ctrl-row">
+              <label><input type="checkbox" id="chk-auto-normals" checked> Auto normals on load</label>
+              <button id="btn-recompute-normals" class="recompute-btn">Recompute Normals</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ════════ FILE PANEL (blue) ════════ -->
+    <div class="panel" data-panel="file">
+      <div class="panel-header" data-accent="blue">
+        <span class="panel-title">File</span>
+        <span class="panel-summary" id="file-panel-summary"></span>
+        <span class="panel-chevron"></span>
+      </div>
+      <div class="panel-body">
+        <div class="stat-row"><span class="stat-label">Name</span><span class="stat-value" id="st-file">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Size</span><span class="stat-value" id="st-size">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Load time</span><span class="stat-value" id="st-load">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Format</span><span class="stat-value" id="st-format">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Draco</span><span class="stat-value" id="st-draco">&mdash;</span></div>
+      </div>
+    </div>
+
+    <!-- ════════ GEOMETRY PANEL (purple) ════════ -->
+    <div class="panel" data-panel="geometry">
+      <div class="panel-header" data-accent="purple">
+        <span class="panel-title">Geometry</span>
+        <span class="panel-summary" id="geo-panel-summary"></span>
+        <span class="panel-chevron"></span>
+      </div>
+      <div class="panel-body">
+        <div class="stat-row"><span class="stat-label">Triangles</span><span class="stat-value" id="st-tris">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Vertices</span><span class="stat-value" id="st-verts">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Draw calls</span><span class="stat-value" id="st-draw">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Geometries</span><span class="stat-value" id="st-geom">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Materials</span><span class="stat-value" id="st-mats">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Textures</span><span class="stat-value" id="st-tex">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Missing normals</span><span class="stat-value" id="st-normals">&mdash;</span></div>
+      </div>
+    </div>
+
+    <!-- ════════ PERFORMANCE PANEL (green) ════════ -->
+    <div class="panel" data-panel="performance">
+      <div class="panel-header" data-accent="green">
+        <span class="panel-title">Performance</span>
+        <span class="panel-summary" id="perf-panel-summary"></span>
+        <span class="panel-chevron"></span>
+      </div>
+      <div class="panel-body">
+        <div class="sparkline-container">
+          <canvas id="sparkline" width="220" height="40"></canvas>
+        </div>
+        <div class="stat-row"><span class="stat-label">FPS</span><span class="stat-value" id="st-fps">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Frame time</span><span class="stat-value" id="st-frametime">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">GPU Geometries</span><span class="stat-value" id="st-gpu-geom">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Render calls</span><span class="stat-value" id="st-render-calls">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-label">Status</span><span class="stat-value" id="st-traffic">&mdash;</span></div>
+      </div>
+    </div>
+
+  </aside>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
